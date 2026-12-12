@@ -49,16 +49,21 @@ html.inMatch,html.inMatch body{overscroll-behavior:none;overflow:hidden;height:1
  #game #pause{top:calc(max(9px,env(safe-area-inset-top)) + 9vw)}
  #game #clock{font-size:8vw}
 }
+#pad button[data-n="3"],#pad button[data-pose="low"],#pad button[data-pose="air"]{font-size:16px}
+@media (any-pointer:coarse),(max-width:940px),(max-height:550px){#pad button[data-n="3"],#pad button[data-pose="low"],#pad button[data-pose="air"]{font-size:calc(var(--key)*.29)}#pad button[data-n="7"]:is([data-pose="low"],[data-pose="air"]){border-color:#7fffe8;background:#0d665dd9}}dialog{max-height:85dvh;overflow:auto}dialog button{position:sticky;top:0;background:#17161e}
 </style>
 <div id=menu><header><b>街頭三霸 <strong>HK CLASH Ⅱ</strong></b><nav><button onclick="help.showModal()">ⓘ　出招表</button><button class=sound onclick="mute()">♫ 音效開</button></nav></header>
 <main><div class=row><h1>選擇鬥士<small>FIGHTER SELECT</small></h1><div class=modes><button onclick="mode(0)">單人挑戰</button><button onclick="mode(1)">雙人對戰</button><button onclick="mode(2)">練習</button></div></div>
 <div id=cards></div><div id=tips></div></main><footer><b id=vs></b><button class=go onclick="start()">開戰　→</button></footer></div>
 <div hidden id=game><div id=hud><section></section><b id=clock></b><section></section></div><div id=msg></div><div id=cut hidden></div><button id=pause onclick="pauseGame()">Ⅱ</button><div id=pad></div><div hidden id=end><button id=again onclick="start()">再戰</button><button onclick="home()">重新揀人</button></div></div>
-<dialog id=help><button style="float:right" onclick="help.close()">✕ 關閉</button><h2>出招表</h2><p>近身 J → J → K 挑空，再按 I 追打。跳起按 K 飛踢。按住 S 加 K 掃腿。擋住連續三次重踢會破防，命中前一瞬間擋可彈開對方。</p>
-<p>1P　A / D 移動　W 跳　S 防守<br>J 拳　K 踢　U 技一　I 技二　O 必殺</p>
-<p>2P　← / → 移動　↑ 跳　↓ 防守<br>1 拳　2 踢　4 技一　5 技二　6 必殺（數字列）</p>
+<dialog id=help><button style="float:right" onclick="help.close()">✕ 關閉</button><h2>出招表</h2>
+<p>輕點跳係短跳，按實會跳得更高。空中按拳或腳出俯拳、飛踢。按實蹲擋可以避直拳，配合拳或腳出低拳、掃腿。</p>
+<p><strong>變招</strong>　按住蹲擋或跳起，再按第二招（1P 用 I，2P 用 5）。三種高度共用冷卻時間。</p>
+<p>Chau　地窗折返 ／ 空中雙窗俯射<br>Sum　貼地散銀 ／ 空中三路金雨<br>Leo　高速滾幣 ／ 空中落地彈幣</p><p>近身 J → J → K 挑空，再按 I 追打。跳起按 K 飛踢。按住 S 加 K 掃腿。擋住連續三次重擊會破防，命中前一瞬間擋可彈開對方。</p>
+<p>1P　A / D 移動　W 跳　S 蹲擋<br>J 拳　K 踢　U 技一　I 技二　O 必殺</p>
+<p>2P　← / → 移動　↑ 跳　↓ 蹲擋<br>1 拳　2 踢　4 技一　5 技二　6 必殺（數字列）</p>
 <p><strong>CHAU</strong>　Microsoft 魔法反彈飛道具，四格視窗遠射。圍骰召喚三粒巨骰，三條六一齊落！</p>
 <p><strong>SUM</strong>　食環蛇王技遁地繞背，金錢攻勢灑銀紙。沒收你部機要貼身用，無視防守，跳起可避。</p>
 <p><strong>LEO</strong>　100 米 9.9 衝擊帶短暫無敵，波動 Bitcoin 遠射。炒賣神技拉高再插水！</p>
-<p>打中人同捱打都會儲氣。滿氣按必殺，遠程必殺可擋減傷。三局兩勝，每局 99 秒，時間到剩血多者勝。練習無限氣。Esc 暫停，手機左手控制方向、跳同擋，右手出招。按住方向可以滑掣，金色必殺掣亮起就可以放招。</p></dialog>
-<script src="play.js?v=touch3"></script></html>
+<p>打中人同捱打都會儲氣。滿氣按必殺，遠程必殺可擋減傷。三局兩勝，每局 99 秒，時間到剩血多者勝。練習無限氣。Esc 暫停，手機左手控制方向、跳同蹲擋，右手出招。按住方向可以滑掣，金色必殺掣亮起就可以放招。</p></dialog>
+<script src="play.js?v=aerial4"></script></html>
