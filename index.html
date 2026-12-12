@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-HK"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>街頭三霸 • HK CLASH</title>
+<!doctype html><html lang="zh-HK"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no"><title>街頭三霸 • HK CLASH</title>
 <style>
 *{box-sizing:border-box;user-select:none;touch-action:manipulation}body{margin:0;background:#101013;color:#fff;font:900 16px Arial,sans-serif}button{font:inherit;cursor:pointer;color:inherit;background:none;border:none;padding:0}button:hover{filter:brightness(1.12)}button:active{transform:scale(.96)}[hidden]{display:none!important}
 #menu{background:radial-gradient(#15141419 .9px,transparent 1px) 0 0/5px 5px,#f4f0e5;color:#111115;min-height:100dvh;display:flex;flex-direction:column}header,footer,.row,nav{display:flex;align-items:center;justify-content:space-between}header,footer{background:#111115;color:white;padding:0 5%;height:70px}header b{font-size:25px;letter-spacing:-1px;font-style:italic}strong{color:#ff5424}header b:before{content:"";display:inline-block;background:repeating-linear-gradient(90deg,#ff5023 0 7px,transparent 7px 11px);width:30px;height:21px;transform:skew(-24deg);margin-right:12px}nav{gap:20px;font-size:14px}nav button{display:flex;align-items:center;gap:8px}main{width:min(90%,1140px,139vh);margin:auto;padding:3vh 0}h1{margin:0;font-size:clamp(28px,5.6vh,60px);letter-spacing:-2px;transform:skew(-9deg);font-weight:1000}small{font:bold 12px Arial;letter-spacing:2px}h1 small{vertical-align:middle;margin-left:16px;letter-spacing:3px}.modes{display:flex;border:2px solid;background:#f8f4ea}.modes button{padding:10px 18px;font-size:14px}.on{background:#111115;color:white}
@@ -7,7 +7,49 @@ footer{height:max(88px,12vh);gap:15px}footer b{font:bold italic 26px Arial}.go{b
 #pause{position:absolute;top:16%;left:48%;width:4%;min-width:32px;background:#0008;padding:7px}#pad{position:absolute;bottom:3%;width:96%;left:2%;display:flex;justify-content:space-between;align-items:end}#pad button{touch-action:none;background:#111a;border:1px solid #fff7;padding:9px;margin:2px;font-size:14px;border-radius:7px}#pad button:last-child{color:#ffc642}#pad .ready{background:#ef4313;color:white;box-shadow:0 0 16px orange}#pad button:disabled{opacity:.52}#end{text-align:center;position:absolute;bottom:20%;width:100%}#end button{background:#111;padding:14px 30px;margin:6px}#end button:first-child{background:#f54111}
 @media(max-width:760px), (max-height:550px){header{height:50px}header b{font-size:18px}nav{gap:10px;font-size:12px}h1 small,footer small{display:none}.modes button{padding:7px;font-size:12px}main{width:94%}.card{border-width:2px;box-shadow:2px 3px #111;height: min(50vh,42vw)}.name{font-size:6vw}.info em,.info span{font-size:11px}.badge{font-size:14px}.go{min-width:34%;padding:10px;font-size:17px}footer{height:64px}footer b{font-size:16px}#pad button{font-size:12px;padding:8px}#tips{font-size:12px}}
 @media(orientation:portrait) and (max-width:760px){#cards{flex-direction:column;gap:11px}.card{flex:auto;height:19vh;background-size:100% 100%,165% auto;background-position:center,var(--p) 23%;background-image:linear-gradient(90deg,transparent 24%,#0c0b11 55%),url(art.png)}.info{left:54%;bottom:12%;width:46%}.name{font-size:9vw}.cpu{top:0;right:auto;left:0;clip-path:none;padding:4px}.info em{font-size:11px}.card:nth-child(2){--p:84.6%!important}.card:nth-child(3){--p:169.23%!important}#pad{flex-wrap:wrap;gap:10px}#pad button{padding:12px}#clock{font-size:8vw}#cut{height:25%;top:36%}#msg{font-size:12vw}#pause{top:13%}}
-#hud,#pad{text-shadow:2px 3px 3px black}#pad button{background:#121122dc;touch-action:none}#msg{color:#fff4c5}#game{background:#100d20}#clock{line-height:1}#hud{top:2%}#pause{top:14%}section small{color:#ffde54}#cut{z-index:2}#end{z-index:4}#pause{z-index:4} @media(orientation:portrait){#pad div{width:100%}#pad button{padding:10px 7px}} </style>
+#hud,#pad{text-shadow:2px 3px 3px black}#pad button{background:#121122dc;touch-action:none}#msg{color:#fff4c5}#game{background:#100d20}#clock{line-height:1}#hud{top:2%}#pause{top:14%}section small{color:#ffde54}#cut{z-index:2}#end{z-index:4}#pause{z-index:4} @media(orientation:portrait){#pad div{width:100%}#pad button{padding:10px 7px}} html,body,#game,#game *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;-webkit-user-drag:none}
+html.inMatch,html.inMatch body{overscroll-behavior:none;overflow:hidden;height:100%;touch-action:none}
+#game{height:100dvh;touch-action:none}
+#game canvas{position:absolute;pointer-events:none}
+#game #pad,#pad *{touch-action:none}
+#pad span,#pad b,#pad small{pointer-events:none}
+#pad .short{display:none}
+#pad button.pressed{background:#fff;color:#121021;box-shadow:0 0 14px #fff9;transform:scale(.95);text-shadow:none}
+#pause{width:44px;height:44px;left:calc(50% - 22px);border:1px solid #fff5;border-radius:50%;font-size:19px}
+#game:has(#end:not([hidden])) #pad{visibility:hidden}
+#end button{min-height:50px}
+@media (any-pointer:coarse),(max-width:940px),(max-height:550px){
+ #game{--base:max(12px,env(safe-area-inset-bottom));--side:max(12px,env(safe-area-inset-left),env(safe-area-inset-right));--gap:clamp(6px,1vw,10px);--key:clamp(48px,min(11vw,15dvh),80px)}
+ #game #pad{left:var(--side);right:var(--side);width:auto;bottom:var(--base);gap:0;flex-wrap:nowrap;align-items:center}
+ #pad div{width:auto;display:grid;grid-template-columns:repeat(2,var(--key));grid-template-rows:repeat(2,var(--key));gap:var(--gap)}
+ #pad div+div{grid-template-columns:repeat(3,var(--key))}
+ #pad button{position:relative;display:grid;place-items:center;margin:0;padding:0;min-width:0;min-height:0;box-shadow:inset 0 -4px #0004,0 3px 5px #0003;border:1.5px solid #c3d5ffc9;border-radius:25%;background:#111732bf;color:white;font-size:calc(var(--key)*.36);font-weight:900;text-shadow:0 2px 3px #0009}
+ #pad .full{display:none}#pad .short{display:block}
+ #pad button[data-n="0"],#pad button[data-n="1"],#pad button[data-n="4"],#pad button[data-n="5"]{grid-row:2;font-size:calc(var(--key)*.43)}
+ #pad button[data-n="4"],#pad button[data-n="5"]{background:#ac341dd6;border-color:#ffab78}
+ #pad button[data-n="6"],#pad button[data-n="7"]{font-size:calc(var(--key)*.29);background:#0c396bd4;border-color:#77deff}
+ #pad button[data-n="8"]{grid-area:1/3/3/4;background:#302037db;color:#ffd375;border:2px solid #ffc54f;border-radius:calc(var(--key)*.32)}
+ #pad button[data-n="8"] span.short{writing-mode:vertical-rl;letter-spacing:4px}
+ #pad button[data-n="8"].ready{background:linear-gradient(#ffac09,#ff4119);color:white;box-shadow:0 0 14px #ff980082,inset 0 -5px #b32a0e70}
+ #pad button small{font:bold 12px Arial;letter-spacing:0;position:absolute;bottom:7%;color:#ffe8a3}
+ #pad button.cool .short{opacity:.55;translate:0 -6px}
+ #game #pad button.pressed{background:white;color:#10142b;box-shadow:0 0 16px #a2eaff;transform:scale(.94);text-shadow:none}
+ #game #pad button.pressed small{color:#292038}
+ #hud{left:max(5%,var(--side));width:auto;right:max(5%,var(--side));top:max(9px,env(safe-area-inset-top))}
+ #pause{top:calc(max(9px,env(safe-area-inset-top)) + 5vw + 4px)}
+ #end{bottom:12%}#end button{font-size:16px;padding:12px 19px}
+}
+@media (orientation:portrait) and (max-width:1100px), (orientation:portrait) and (any-pointer:coarse){
+ #game{--gap:clamp(6px,1.9vw,10px);--key:min(86px,calc((100vw - 2 * var(--side) - 5 * var(--gap)) / 5),12dvh);--dock:calc(var(--base) + 2 * var(--key) + var(--gap) + 14px)}
+ #game.withPad canvas{height:calc(100% - var(--dock) + 3dvh)}
+ #game.withPad #pad{background:linear-gradient(#15162d,#080918);left:0;right:0;bottom:0;padding:13px var(--side) var(--base);border-top:1px solid #ffffff38}
+ #game.withPad #msg{top:32%}#game.withPad #cut{top:26%}
+ #game.withPad #end{bottom:17%}
+ #game.withPad:has(#end:not([hidden])) #pad{visibility:hidden;pointer-events:none;opacity:.18}
+ #game #pause{top:calc(max(9px,env(safe-area-inset-top)) + 9vw)}
+ #game #clock{font-size:8vw}
+}
+</style>
 <div id=menu><header><b>街頭三霸 <strong>HK CLASH Ⅱ</strong></b><nav><button onclick="help.showModal()">ⓘ　出招表</button><button class=sound onclick="mute()">♫ 音效開</button></nav></header>
 <main><div class=row><h1>選擇鬥士<small>FIGHTER SELECT</small></h1><div class=modes><button onclick="mode(0)">單人挑戰</button><button onclick="mode(1)">雙人對戰</button><button onclick="mode(2)">練習</button></div></div>
 <div id=cards></div><div id=tips></div></main><footer><b id=vs></b><button class=go onclick="start()">開戰　→</button></footer></div>
@@ -18,5 +60,5 @@ footer{height:max(88px,12vh);gap:15px}footer b{font:bold italic 26px Arial}.go{b
 <p><strong>CHAU</strong>　Microsoft 魔法反彈飛道具，四格視窗遠射。圍骰召喚三粒巨骰，三條六一齊落！</p>
 <p><strong>SUM</strong>　食環蛇王技遁地繞背，金錢攻勢灑銀紙。沒收你部機要貼身用，無視防守，跳起可避。</p>
 <p><strong>LEO</strong>　100 米 9.9 衝擊帶短暫無敵，波動 Bitcoin 遠射。炒賣神技拉高再插水！</p>
-<p>打中人同捱打都會儲氣。滿氣按必殺，遠程必殺可擋減傷。三局兩勝，每局 99 秒，時間到剩血多者勝。練習無限氣。Esc 暫停，手機建議打橫玩。</p></dialog>
-<script src=play.js></script></html>
+<p>打中人同捱打都會儲氣。滿氣按必殺，遠程必殺可擋減傷。三局兩勝，每局 99 秒，時間到剩血多者勝。練習無限氣。Esc 暫停，手機左手控制方向、跳同擋，右手出招。按住方向可以滑掣，金色必殺掣亮起就可以放招。</p></dialog>
+<script src="play.js?v=touch3"></script></html>

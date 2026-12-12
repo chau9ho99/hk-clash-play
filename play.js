@@ -13,8 +13,9 @@ mode(0)
 let wins=[0,0],freeze=0,round=1,queued=false
 const canvas=document.createElement('canvas'),c=canvas.getContext('2d'),imgs=['0','1','2','stage'].map(n=>{let im=new Image;im.src=n+'.png';return im})
 $('game').prepend(canvas)
-function resize(){canvas.width=Math.min(2048,innerWidth*devicePixelRatio);canvas.height=canvas.width*innerHeight/innerWidth}
+function resize(){if(!canvas.clientWidth)return;canvas.width=Math.min(2048,canvas.clientWidth*devicePixelRatio);canvas.height=canvas.width*canvas.clientHeight/canvas.clientWidth;if(F.length&&state!=='menu')draw()}
 onresize=resize
+if(window.ResizeObserver)new ResizeObserver(resize).observe(canvas)
 function body(id,x,d){
 return {id,x,d,combo:0,chain:0,blocking:0,crack:0,stamp:0,parry:0,hp:100,mp:type===2?100:35,cd:[0,0],stun:0,y:0,v:0,act:'',left:0,inv:0,guard:false,shield:0,walk:0,knock:0}}
 
@@ -84,12 +85,95 @@ if(a==='u'&&f.id===2&&dist>1.56&&t<.37)return
 if((a==='j'||a==='k'||a==='sweep'||a==='u'&&f.id===2)&&dist<(a==='j'?1.57:1.93)&&abs(b.y-f.y)<1.04)hit(f,b,a==='j'?6:a==='k'?10:a==='sweep'?8:15)
 f.done=true}}
 const controls=[['KeyA','KeyD','KeyW','KeyS','KeyJ','KeyK','KeyU','KeyI','KeyO'],['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Digit1','Digit2','Digit4','Digit5','Digit6']],letters='adwsjk uio'.replace(' ','')
-function read(i){return Object.fromEntries(controls[i].map((a,j)=>[letters[j],keys[a]||tapped[a]]))}
+const pad=$('pad'), contacts=new Map(),touchKeys=new Set()
+const shortMoves=[['魔盾','視窗'],['蛇王','金錢'],['衝刺','比特']]
+let pads=[]
+function contact(id,b){
+ const prev=contacts.get(id)
+ if(prev===b)return
+ contacts.delete(id)
+ if(prev&&![...contacts.values()].includes(prev)){
+   touchKeys.delete(prev.dataset.key)
+   prev.classList.remove('pressed')
+ }
+ if(b&&state==='play'){
+   contacts.set(id,b)
+   touchKeys.add(b.dataset.key)
+   tapped[b.dataset.key]=true
+   b.classList.add('pressed')
+ }
+}
+function resetInput(){
+ for(const b of contacts.values())b.classList.remove('pressed')
+ contacts.clear();touchKeys.clear();keys={};tapped={}
+}
+function atPoint(x,y){
+ const el=document.elementFromPoint(x,y)?.closest('button[data-key]')
+ return el&&pad.contains(el)?el:null
+}
+function track(e){
+ if(e.cancelable)e.preventDefault()
+ for(const t of e.changedTouches){
+   const id='touch'+t.identifier
+   if(e.type==='touchend'||e.type==='touchcancel'){contact(id,null);continue}
+   const next=atPoint(t.clientX,t.clientY)
+   if(!next&&e.type==='touchmove'){
+     const prior=contacts.get(id)?.getBoundingClientRect()
+     if(prior&&t.clientX>=prior.left-6&&t.clientX<=prior.right+6&&t.clientY>=prior.top-6&&t.clientY<=prior.bottom+6)continue
+   }
+   contact(id,next)
+ }
+}
+for(const name of ['touchstart','touchmove','touchend','touchcancel'])pad.addEventListener(name,track,{passive:false})
+pad.onpointerdown=e=>{
+ if(e.pointerType==='touch')return
+ const target=atPoint(e.clientX,e.clientY)
+ if(!target)return
+ e.preventDefault();pad.setPointerCapture(e.pointerId);contact(e.pointerId,target)
+}
+pad.onpointermove=e=>{
+ if(e.pointerType!=='touch'&&pad.hasPointerCapture(e.pointerId))contact(e.pointerId,atPoint(e.clientX,e.clientY))
+}
+pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>contact(e.pointerId,null)
+for(const name of ['selectstart','contextmenu','dragstart','gesturestart']){
+ $('game').addEventListener(name,e=>e.preventDefault(),{passive:false})
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){resetInput();if(state==='play')pauseGame()}})
+function makePad(){
+ resetInput()
+ $('game').classList.toggle('withPad',type!==1)
+ document.documentElement.classList.add('inMatch')
+ pads=[]
+ if(type===1){pad.innerHTML='<b>ADWS　J K U I O</b><b>← → ↑ ↓　1 2 4 5 6</b>';return}
+ pad.innerHTML='<div></div><div></div>'
+ const short=['←','→','跳','擋','拳','踢',...shortMoves[p],'必殺']
+ const labels=['向左','向右','跳躍','防守','出拳','踢腳',...moves[p]]
+ const full=['◀','▶','跳','擋','J 拳','K 踢','U '+moves[p][0],'I '+moves[p][1],'O '+moves[p][2]]
+ pads=short.map((label,i)=>{
+   const b=document.createElement('button')
+   b.dataset.n=i;b.dataset.key=controls[0][i];b.setAttribute('aria-label',labels[i])
+   b.innerHTML='<span class="full">'+full[i]+'</span><span class="short">'+label+'</span><small></small>'
+   pad.children[i<4?0:1].append(b)
+   return b
+ })
+}
+function updatePad(f){
+ if(!pads.length)return
+ for(let i=0;i<2;i++){
+   const b=pads[i+6],v=f.cd[i]?f.cd[i].toFixed(1):''
+   if(b.lastChild.textContent!==v){b.lastChild.textContent=v;b.classList.toggle('cool',!!v)}
+ }
+ const b=pads[8],percent=f.mp>=100?'':Math.floor(f.mp)+'%'
+ if(b.lastChild.textContent!==percent)b.lastChild.textContent=percent
+ b.classList.toggle('ready',f.mp>=100)
+}
+
+function read(i){return Object.fromEntries(controls[i].map((a,j)=>[letters[j],keys[a]||touchKeys.has(a)||tapped[a]]))}
 onkeydown=e=>{if(e.repeat||$('help').open)return;if(e.code==='Escape')pauseGame();if(e.code==='Enter'&&['menu','end'].includes(state))start();if(controls.flat().includes(e.code)){e.preventDefault();keys[e.code]=tapped[e.code]=true}}
 onkeyup=e=>keys[e.code]=false
-onblur=()=>{keys={};if(state==='play')pauseGame()}
-function home(){state='menu';$('game').hidden=true;$('menu').hidden=false;keys={}}
-function pauseGame(){if(state==='play'){state='paused';$('end').hidden=false;$('again').textContent='繼續';$('again').onclick=pauseGame;notify('PAUSE',1);keys={}}else if(state==='paused'){state='play';$('end').hidden=true;notify('',0)}}
+onblur=()=>{resetInput();if(state==='play')pauseGame()}
+function home(){resetInput();document.documentElement.classList.remove('inMatch');state='menu';$('game').hidden=true;$('menu').hidden=false;keys={}}
+function pauseGame(){resetInput();if(state==='play'){state='paused';$('end').hidden=false;$('again').textContent='繼續';$('again').onclick=pauseGame;notify('PAUSE',1);keys={}}else if(state==='paused'){state='play';$('end').hidden=true;notify('',0)}}
 
 function start(next=false){
 if(next!==true){wins=[0,0];round=1}
@@ -99,8 +183,7 @@ Promise.all(imgs.map(im=>im.decode())).then(()=>{queued=false;document.querySele
 sound();freeze=0;shake=0;F=[body(p,-1.96,1),body(q,1.96,-1)]
 superFX=null;keys={};tapped={};shots=[];fx=[];ai={};think=.44;time=99;intro=1.2;state='play';$('game').hidden=false;$('menu').hidden=true;$('cut').hidden=$('end').hidden=true;$('again').onclick=start;$('again').textContent='再戰';$('pause').hidden=false
 document.querySelectorAll('section').forEach((s,i)=>s.innerHTML=names[F[i].id]+' <small>'+(i?type===1?'2P':'CPU':'1P')+'　'+('◆'.repeat(wins[i]))+('◇'.repeat(2-wins[i]))+'</small><div><i></i></div><div><i></i></div>')
-$('pad').innerHTML='<div></div><div></div>';['◀','▶','跳','擋','J 拳','K 踢','U '+moves[p][0],'I '+moves[p][1],'O '+moves[p][2]].forEach((a,i)=>{let b=document.createElement('button');b.textContent=b.dataset.txt=a;b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys[controls[0][i]]=tapped[controls[0][i]]=true};b.onlostpointercapture=b.onpointercancel=b.onpointerup=()=>keys[controls[0][i]]=false;b.oncontextmenu=e=>e.preventDefault();$('pad').children[i<4?0:1].append(b)})
-if(type===1)$('pad').innerHTML='<b>ADWS　J K U I O</b><b>← → ↑ ↓　1 2 4 5 6</b>'
+makePad()
 notify(type===2?'練習':'ROUND '+round,.72);resize();draw()}
 function update(dt){
 if(freeze>0){freeze-=dt;return}tick+=dt;shake*=Math.exp(-12*dt)
@@ -135,7 +218,7 @@ if(!superFX&&(time<=0||!a.hp||!b.hp)){
 let winner=a.hp===b.hp?-1:+(a.hp<b.hp)
 if(winner>=0)wins[winner]++
 let over=wins.includes(2);if(!over&&winner>=0)round++
-state='end';notify((winner<0?'DRAW':names[F[winner].id]+(over?' WINS':' K.O.')),9)
+resetInput();state='end';notify((winner<0?'DRAW':names[F[winner].id]+(over?' WINS':' K.O.')),9)
 $('end').hidden=false;$('pause').hidden=true;$('again').textContent=(over?'再戰':'下一局')+'　'+wins.join(' – ');$('again').onclick=()=>start(!over);tone(167,.77,659)}}
 function rect(x,y,w,h,col){c.fillStyle=col;c.fillRect(x,y,w,h)}
 function dot(x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,pi*2);c.fill()}
@@ -147,9 +230,10 @@ if(id===2){dot(0,0,42,'#ff9b00');dot(0,0,36,'#ffda36');text('₿',0,22,60)}
 c.restore()}
 function draw(){
 let [a,b]=F,W=canvas.width,H=canvas.height,S=superFX,u=S?.u||0
-let scale=Math.min(H/(u?819:720+Math.max(a.y,b.y)*112),W/((u?6.5:abs(a.x-b.x)+3.25)*150)),w=W/scale,h=H/scale,mid=(a.x+b.x)/2
+const widePad=type!==1&&W>H&&matchMedia("(any-pointer:coarse),(max-width:940px),(max-height:550px)").matches
+let scale=Math.min(H/(u?819:(widePad?795:720)+Math.max(a.y,b.y)*112),W/((u?6.5:abs(a.x-b.x)+3.25)*150)),w=W/scale,h=H/scale,mid=(a.x+b.x)/2
 if(u)mid=S.f.id===1?S.f.x:S.x-S.d*.7
-let X=x=>w/2+(x-mid)*150,Y=y=>h*.82-y*150
+let X=x=>w/2+(x-mid)*150,Y=y=>h*(widePad?.775:.82)-y*150
 c.setTransform(scale,0,0,scale,0,0);c.save()
 let width=Math.max(w*1.14,h*1.78),height=width/1.78
 c.drawImage(imgs[3],(w-width)*.5-mid*width*.012,(h-height)*.71,width,height)
@@ -191,7 +275,8 @@ if(freeze>.06)rect(0,0,w,h,'#fff4ce42')
 c.restore()
 for(let [i,f] of F.entries()){let bars=document.querySelectorAll('section')[i].querySelectorAll('i');bars[0].style.width=f.hp+'%';bars[1].style.width=f.mp+'%';bars[1].style.background=f.mp>=100?'#ff5823':'#41ffec'}
 $('clock').textContent=type===2?'∞':Math.max(0,Math.ceil(time))
-let btn=$('pad').querySelectorAll('button');if(btn.length){for(let i=0;i<2;i++){let b=btn[i+6];b.textContent=b.dataset.txt+(a.cd[i]?' '+a.cd[i].toFixed(1):'')}btn[8].className=a.mp>=100?'ready':''}
+updatePad(a)
+
 }
 function frame(now){let dt=Math.min(.068,(now-last)/1000);last=now;requestAnimationFrame(frame);if(state!=='play')return;while(dt>0&&state==='play'){update(Math.min(.016,dt));dt-=.016;if(freeze<=0)tapped={}}draw()}
 requestAnimationFrame(frame)
