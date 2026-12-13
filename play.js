@@ -73,12 +73,79 @@ if(!projectile&&a.act==='sweep'){b.down=.48;b.stun=.5}
 if(!projectile&&(a.act==='j'||a.act==='k'))a.cancel=.21
 }
 shake=block?.04:.136;burst(b.x-.23*a.d,at,block?'#57fafa':'#ffb41b',block?9:23);tone(block?790:185,.17,39,.16,'square')}
+const cinema=$('cinema')
+let reel=null,clipsEnabled=true
+try{clipsEnabled=localStorage.hkCinema!=='off'}catch{}
+$('enableClips').checked=clipsEnabled
+$('enableClips').onchange=e=>{
+ clipsEnabled=e.target.checked
+ try{localStorage.hkCinema=clipsEnabled?'on':'off'}catch{}
+}
+function finishClip(skip=false,failed=false){
+ const r=reel
+ if(!r)return
+ reel=null
+ clearInterval(r.watch)
+ r.video.pause()
+ r.video.removeAttribute('src')
+ r.video.load()
+ cinema.hidden=true
+ resetInput()
+ if(!skip&&!failed&&r.next!=null){showClip(r.next,false);return}
+ if(r.special&&!failed&&superFX){
+  superFX.t=.83
+  $('cut').hidden=true
+ }
+ last=performance.now()
+ if(document.hidden||!document.hasFocus())pauseGame()
+}
+function showClip(id,special,next=null){
+ if(!clipsEnabled||reel)return
+ const video=document.createElement('video')
+ const r=reel={video,special,next}
+ resetInput()
+ video.muted=true
+ video.playsInline=true
+ video.disablePictureInPicture=true
+ video.setAttribute('muted','')
+ video.setAttribute('playsinline','')
+ $('screen').replaceChildren(video)
+ cinema.style.setProperty('--accent',colors[id])
+ $('billing').textContent=special?names[id]+'   /   SUPER':(next==null?(type===1?'2P':'CPU'):'1P')+'   /   '+roles[id]
+ $('headline').textContent=special?moves[id][2]:names[id]
+ $('skip').textContent=special?'跳過動畫  »':'跳過登場  »'
+ cinema.hidden=false
+ let deadline=performance.now()+1800,stamp=0
+ const fail=()=>{if(reel===r)finishClip(true,true)}
+ r.watch=setInterval(()=>{
+  if(reel!==r)return
+  if(video.currentTime>stamp){
+   stamp=video.currentTime
+   deadline=performance.now()+1100
+  }else if(performance.now()>deadline)fail()
+ },150)
+ video.onended=()=>{if(reel===r)finishClip()}
+ video.onerror=fail
+ video.onplaying=()=>{if(reel===r&&!r.started){
+  r.started=true
+  tone(185,.29,32,.11)
+ }}
+ video.ontimeupdate=()=>{
+  if(reel!==r||!special||r.impact||video.currentTime<[2.67,.47,2.1][id])return
+  r.impact=true
+  tone(122,.55,23,.18,'square')
+ }
+ video.src=(special?'super':'intro')+id+'.mp4'
+ try{video.play().catch(fail)}catch{fail()}
+}
+$('skip').onclick=()=>finishClip(true)
+
 function ultimate(f,b){
 if(f.id===1&&(abs(f.x-b.x)>1.85||b.y>.35)){notify('貼身先掟到！',.7);return}
 f.mp=type===2?100:0;superFX={f,b,d:f.d,t:0,fall:0,x:b.x,y:b.y,guard:b.guard||b.shield>0,items:[]};let a=superFX
 $('cut').style.setProperty('--p',f.id*152.38+'%');$('cut').innerHTML='<div><small>'+names[f.id]+'　/　SUPER</small><br>'+moves[f.id][2]+'</div>';$('cut').style.color=colors[f.id];$('cut').hidden=false;tone(97,.85,1250,.16)
 
-shots=[]}
+shots=[];showClip(f.id,true)}
 function cine(dt){
 let a=superFX,{f,b,d}=a,t=a.t+=dt,u=a.u=clamp((t-.83)/1.62,0,1)
 $('cut').hidden=t>.83
@@ -212,7 +279,7 @@ pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>contact(e.pointe
 for(const name of ['selectstart','contextmenu','dragstart','gesturestart']){
  $('game').addEventListener(name,e=>e.preventDefault(),{passive:false})
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden){resetInput();if(state==='play')pauseGame()}})
+document.addEventListener('visibilitychange',()=>{if(document.hidden){resetInput();if(reel)finishClip(true);if(state==='play')pauseGame()}})
 function makePad(){
  resetInput()
  $('game').classList.toggle('withPad',type!==1)
@@ -252,9 +319,9 @@ function updatePad(f){
 }
 
 function read(i){return Object.fromEntries(controls[i].map((a,j)=>[letters[j],keys[a]||touchKeys.has(a)||tapped[a]]))}
-onkeydown=e=>{if(e.repeat||$('help').open)return;if(e.code==='Escape')pauseGame();if(e.code==='Enter'&&['menu','end'].includes(state))start();if(controls.flat().includes(e.code)){e.preventDefault();keys[e.code]=tapped[e.code]=true}}
+onkeydown=e=>{if(e.repeat||$('help').open)return;if(reel){e.preventDefault();if(['Escape','Enter','Space'].includes(e.code))finishClip(true);return}if(e.code==='Escape')pauseGame();if(e.code==='Enter'&&['menu','end'].includes(state))start();if(controls.flat().includes(e.code)){e.preventDefault();keys[e.code]=tapped[e.code]=true}}
 onkeyup=e=>keys[e.code]=false
-onblur=()=>{resetInput();if(state==='play')pauseGame()}
+onblur=()=>{resetInput();if(reel)finishClip(true);if(state==='play')pauseGame()}
 function home(){resetInput();document.documentElement.classList.remove('inMatch');state='menu';$('game').hidden=true;$('menu').hidden=false;keys={}}
 function pauseGame(){resetInput();if(state==='play'){state='paused';$('end').hidden=false;$('again').textContent='繼續';$('again').onclick=pauseGame;notify('PAUSE',1);keys={}}else if(state==='paused'){state='play';$('end').hidden=true;notify('',0)}}
 
@@ -268,7 +335,7 @@ sound();freeze=0;shake=0;F=[body(p,-1.96,1),body(q,1.96,-1)]
 superFX=null;keys={};tapped={};shots=[];fx=[];ai={};think=.44;time=99;intro=1.2;state='play';$('game').hidden=false;$('menu').hidden=true;$('cut').hidden=$('end').hidden=true;$('again').onclick=start;$('again').textContent='再戰';$('pause').hidden=false
 document.querySelectorAll('section').forEach((s,i)=>s.innerHTML=names[F[i].id]+' <small>'+(i?type===1?'2P':'CPU':'1P')+'　'+('◆'.repeat(wins[i]))+('◇'.repeat(2-wins[i]))+'</small><div><i></i></div><div><i></i></div>')
 makePad()
-notify(type===2?'練習':'ROUND '+round,.72);resize();draw()}
+notify(type===2?'練習':'ROUND '+round,.72);resize();draw();if(next!==true)showClip(p,false,q)}
 function update(dt){
 if(freeze>0){freeze=Math.max(0,freeze-dt);return}tick+=dt;shake*=Math.exp(-12*dt)
 
@@ -428,5 +495,5 @@ $('clock').textContent=type===2?'∞':Math.max(0,Math.ceil(time))
 updatePad(a)
 
 }
-function frame(now){let dt=Math.min(.068,(now-last)/1000);last=now;requestAnimationFrame(frame);if(state!=='play')return;while(dt>0&&state==='play'){let held=freeze>0;update(Math.min(.012,dt));dt-=.012;if(!held)tapped={}}draw()}
+function frame(now){let dt=Math.min(.068,(now-last)/1000);last=now;requestAnimationFrame(frame);if(state!=='play'||reel)return;while(dt>0&&state==='play'&&!reel){let held=freeze>0;update(Math.min(.012,dt));dt-=.012;if(!held)tapped={}}draw()}
 requestAnimationFrame(frame)
